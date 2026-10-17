@@ -66,7 +66,7 @@ jobs:
             os: ubuntu-26.04
             build_flag: ${{ github.event.inputs.build_android }}
           - platform: ios
-            os: macos-latest
+            os: xcode-27
             build_flag: ${{ github.event.inputs.build_ios }}
     runs-on: ${{ matrix.os }}
     env:
@@ -150,7 +150,8 @@ jobs:
           (cd android && ./gradlew :wearos:assembleRelease -PwearVersionCode="$WEAR_VC")
 
           mkdir -p wear-artifacts
-          cp targets/wearos/build/outputs/apk/release/app-release.apk wear-artifacts/UniPlan-wear-release.apk
+          # AGP names the artifact after the module (`wearos`), not after `app`.
+          cp targets/wearos/build/outputs/apk/release/*.apk wear-artifacts/UniPlan-wear-release.apk
           echo "Wear APK versionCode: $((360000000 + WEAR_VC))"
 
       - name: Prepare xcode

@@ -92,7 +92,7 @@ jobs:
             target: aarch64-pc-windows-msvc
             build_flag: ${{ github.event.inputs.build_win_arm64 }}
           - platform: mac_universal
-            os: macos-latest
+            os: xcode-27
             arch: arm64
             target: universal-apple-darwin
             build_flag: ${{ github.event.inputs.build_mac_universal }}
@@ -151,7 +151,7 @@ jobs:
         run: npm install
 
       - name: Import Apple Developer Certificate
-        if: matrix.build_flag == 'true' && matrix.os == 'macos-latest'
+        if: matrix.build_flag == 'true' && matrix.os == 'xcode-27'
         shell: bash
         env:
           APPLE_CERTIFICATE_MAC: ${{ secrets.APPLE_CERTIFICATE_MAC }}
@@ -190,7 +190,7 @@ jobs:
         run: npx tauri build --target ${{ matrix.target }}
 
       - name: Build, Sign, and Notarize DMG
-        if: matrix.build_flag == 'true' && matrix.os == 'macos-latest'
+        if: matrix.build_flag == 'true' && matrix.os == 'xcode-27'
         shell: bash
         env:
           NOTARIZE_USER: ${{ secrets.APPLE_ID }}
@@ -258,7 +258,7 @@ jobs:
             os: ubuntu-26.04
             build_flag: ${{ github.event.inputs.build_android }}
           - platform: ios
-            os: macos-latest
+            os: xcode-27
             build_flag: ${{ github.event.inputs.build_ios }}
     runs-on: ${{ matrix.os }}
     env:
@@ -322,9 +322,9 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           APP_VARIANT: production
-        run: eas build --platform android --profile production --local --non-interactive
+        run: eas build --platform android --profile production --local --non-interactive --output="phone.aab"
 
-      - name: Build Wear OS APK
+      - name: Build Wear OS APK and AAB
         if: matrix.platform == 'android' && matrix.build_flag == 'true'
         working-directory: source
         shell: bash
@@ -334,11 +334,14 @@ jobs:
           npx expo prebuild --platform android --no-install
 
           WEAR_VC=$(( $(date -u +%s) - 1767225600 ))
-          (cd android && ./gradlew :wearos:assembleRelease -PwearVersionCode="$WEAR_VC")
+          (cd android && ./gradlew :wearos:assembleRelease :wearos:bundleRelease -PwearVersionCode="$WEAR_VC")
 
           mkdir -p wear-artifacts
-          cp targets/wearos/build/outputs/apk/release/app-release.apk wear-artifacts/UniPlan-wear-release.apk
-          echo "Wear APK versionCode: $((360000000 + WEAR_VC))"
+          # AGP names the artifacts after the module (`wearos`), not after `app`.
+          # The AAB is what Play accepts below; the APK stays for manual installs.
+          cp targets/wearos/build/outputs/apk/release/*.apk wear-artifacts/UniPlan-wear-release.apk
+          cp targets/wearos/build/outputs/bundle/release/*.aab wear-artifacts/UniPlan-wear-release.aab
+          echo "Wear versionCode: $((360000000 + WEAR_VC))"
 
       - name: Prepare xcode
         if: matrix.platform == 'ios' && matrix.build_flag == 'true'
@@ -365,6 +368,7 @@ jobs:
             source/*.aab
             source/*.apk
             source/wear-artifacts/*.apk
+            source/wear-artifacts/*.aab
             source/android/app/build/outputs/mapping/release/mapping.txt
           retention-days: 2
 
@@ -375,6 +379,37 @@ jobs:
           name: mobile-build-ios
           path: source/*.ipa
           retention-days: 2
+
+      # Play uploads run last, after the artifacts are attached, so an upload that
+      # Play rejects still leaves `phone.aab` / `UniPlan-wear-release.aab`
+      # downloadable from the run — and that watch AAB is what the Wear OS track in
+      # Play Console is created from.
+      #
+      # Internal testing (`qa`), uploaded as drafts: there is no production access
+      # yet, and both form factors then stay staged together until Start rollout.
+      - name: Submit Android to Play (qa, draft)
+        if: matrix.platform == 'android' && matrix.build_flag == 'true'
+        working-directory: source
+        shell: bash
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_VARIANT: production
+        run: eas submit --platform android --profile production --path phone.aab --non-interactive
+
+      # The watch is a second form factor in the same Play listing, but Play refuses
+      # a Wear OS upload on the mobile tracks once the listing has its dedicated form
+      # factor tracks. So it goes to `wear:qa` — the Android Publisher API names form
+      # factor tracks "<prefix>:<track>", and the internal testing track is `qa`
+      # (not `internal`). The track has to exist first: create it in Play Console
+      # (Advanced settings → Form factors → add Wear OS) with the watch AAB above.
+      - name: Submit Wear OS to Play (wear:qa, draft)
+        if: matrix.platform == 'android' && matrix.build_flag == 'true'
+        working-directory: source
+        shell: bash
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_VARIANT: production
+        run: eas submit --platform android --profile production-wear --path wear-artifacts/UniPlan-wear-release.aab --non-interactive
 
   create-release:
     needs: [prepare, build-desktop, build-mobile]

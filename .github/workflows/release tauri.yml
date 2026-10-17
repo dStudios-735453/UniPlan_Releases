@@ -79,7 +79,7 @@ jobs:
             target: aarch64-pc-windows-msvc
             build_flag: ${{ github.event.inputs.build_win_arm64 }}
           - platform: mac_universal
-            os: macos-latest
+            os: xcode-27
             arch: arm64
             target: universal-apple-darwin
             build_flag: ${{ github.event.inputs.build_mac_universal }}
@@ -137,7 +137,7 @@ jobs:
         run: npm install
 
       - name: Import Apple Developer Certificate
-        if: matrix.build_flag == 'true' && matrix.os == 'macos-latest'
+        if: matrix.build_flag == 'true' && matrix.os == 'xcode-27'
         shell: bash
         env:
           APPLE_CERTIFICATE_MAC: ${{ secrets.APPLE_CERTIFICATE_MAC }}
@@ -167,7 +167,7 @@ jobs:
         run: npx tauri build --target ${{ matrix.target }}
 
       - name: Build, Sign, and Notarize DMG
-        if: matrix.build_flag == 'true' && matrix.os == 'macos-latest'
+        if: matrix.build_flag == 'true' && matrix.os == 'xcode-27'
         shell: bash
         env:
           NOTARIZE_USER: ${{ secrets.APPLE_ID }}

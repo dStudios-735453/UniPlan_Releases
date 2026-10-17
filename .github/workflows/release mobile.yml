@@ -102,9 +102,24 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
           packager: npm
 
+      - name: Setup Java
+        if: matrix.platform == 'android' && matrix.build_flag == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 26
+
       - name: Setup Gradle
         if: matrix.platform == 'android' && matrix.build_flag == 'true'
         uses: gradle/actions/setup-gradle@v6
+
+      - name: Fetch Android keystore from EAS
+        if: matrix.platform == 'android' && matrix.build_flag == 'true'
+        working-directory: source
+        shell: bash
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: node scripts/fetch-eas-android-keystore.js
 
       - name: Build Android
         if: matrix.platform == 'android' && matrix.build_flag == 'true'
@@ -116,6 +131,27 @@ jobs:
           ANDROID_PROFILE: ${{ github.event.inputs.android_build_type }}
           APP_VARIANT: ${{ github.event.inputs.android_build_type }}
         run: npx eas build --platform android --profile "${ANDROID_PROFILE}" --local --non-interactive
+
+      - name: Build Wear OS APK
+        if: matrix.platform == 'android' && matrix.build_flag == 'true'
+        working-directory: source
+        shell: bash
+        env:
+          APP_VARIANT: ${{ github.event.inputs.android_build_type }}
+        run: |
+          # Play ships the watch app as its own artifact (Advanced Settings →
+          # Form factors → Wear OS). AGP 9 removed `wearApp()` embedding, so the
+          # watch APK is built here with plain Gradle, outside `eas build`.
+          npx expo prebuild --platform android
+
+          # Independent watch versionCode (Play: unique across form factors).
+          # Seconds since 2026-01-01 → monotonic, never collides with the phone.
+          WEAR_VC=$(( $(date -u +%s) - 1767225600 ))
+          (cd android && ./gradlew :wearos:assembleRelease -PwearVersionCode="$WEAR_VC")
+
+          mkdir -p wear-artifacts
+          cp targets/wearos/build/outputs/apk/release/app-release.apk wear-artifacts/UniPlan-wear-release.apk
+          echo "Wear APK versionCode: $((360000000 + WEAR_VC))"
 
       - name: Prepare xcode
         if: matrix.platform == 'ios' && matrix.build_flag == 'true'
@@ -162,6 +198,7 @@ jobs:
           path: |
             source/*.aab
             source/*.apk
+            source/wear-artifacts/*.apk
             source/android/app/build/outputs/mapping/release/mapping.txt
           retention-days: 2
 

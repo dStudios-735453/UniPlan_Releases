@@ -1,5 +1,8 @@
 name: Build and Release UniPlan (tauri)
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
     inputs:
@@ -228,6 +231,8 @@ jobs:
   create-release:
     needs: [prepare, build-desktop]
     runs-on: ubuntu-26.04
+    permissions:
+      contents: write
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v8

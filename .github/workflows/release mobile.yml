@@ -1,5 +1,8 @@
 name: Build and Release UniPlan (mobile)
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
     inputs:
@@ -214,6 +217,8 @@ jobs:
   create-release:
     needs: [prepare, build-mobile]
     runs-on: ubuntu-26.04
+    permissions:
+      contents: write
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v8

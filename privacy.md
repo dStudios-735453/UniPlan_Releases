@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: June 9, 2026**
+**Last updated: October 19, 2026**
 
 ## 1. DATA UniPlan COLLECTS AND STORES
 
@@ -26,9 +26,9 @@ UniPlan stores the following data locally on your device and, if you enable clou
 
 If you purchase a premium subscription or lifetime access:
 
-- **Purchase Information**: When you make a purchase, the transaction is processed by the platform's app store (Apple App Store or Google Play Store). UniPlan uses RevenueCat to manage and verify subscriptions. RevenueCat receives your app user ID, purchase receipts, and subscription status.
+- **Purchase Information**: When you make a purchase, the transaction is processed by the platform's app store (Apple App Store or Google Play Store) or, for desktop purchases, by Paddle. UniPlan uses RevenueCat to manage and verify subscriptions. RevenueCat receives your app user ID, purchase receipts, and subscription status.
 - **Subscription Status**: Your subscription status (active/inactive, plan tier, expiration date) is stored locally and, if signed in, associated with your Firebase account via custom claims for cross-device sync.
-- **No Payment Data**: UniPlan does not collect, store, or process credit card numbers or other payment information. All payment processing is handled by the app store platform.
+- **No Payment Data**: UniPlan does not collect, store, or process credit card numbers or other payment information. All payment processing is handled by the app store platform or by Paddle.
 
 ### 1.4 School Integration Data
 
@@ -79,6 +79,7 @@ With your permission:
 | **GitHub (raw.githubusercontent.com)**          | Desktop app update checks                                              | None (anonymous GET requests to check version)                                        |
 | **Sentry (sentry.io)**                          | Error tracking and performance monitoring                              | Device information, OS version, stack traces, navigation performance data, IP address |
 | **RevenueCat (revenuecat.com)**                 | In-app purchase and subscription management                            | App User ID, purchase receipts, transaction identifiers, subscription status          |
+| **Paddle (paddle.com)**                         | Merchant of record for desktop purchases (payment, billing, invoices)  | Purchase and payment details, email address; not shared with dStudios                 |
 
 ## 4. DATA RETENTION AND DELETION
 

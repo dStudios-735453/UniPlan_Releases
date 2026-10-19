@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Last updated: June 9, 2026**
+**Last updated: October 19, 2026**
 
 ## 1. Acceptance of Terms
 
@@ -56,6 +56,7 @@ UniPlan integrates with several third-party services:
 | Firebase (Google)    | Authentication, cloud storage, analytics    |
 | Sentry (sentry.io)   | Error tracking and performance monitoring   |
 | RevenueCat           | In-app purchase and subscription management |
+| Paddle (paddle.com)  | Merchant of record for desktop purchases    |
 | Schulmanager Online  | German school platform integration          |
 | Adservio             | Romanian school platform integration        |
 | OpenHolidays API     | Public holiday data                         |
@@ -73,31 +74,32 @@ Cloud sync is an optional feature. When enabled:
 - dStudios can access your encrypted data in encrypted form without the possibility to decrypt it
 - If you lose your PIN, encrypted cloud data may become unrecoverable
 
-## 8. In-App Purchases and Premium Features
+## 8. Purchases and Premium Features
 
 ### 8.1 Premium Subscription
 
-UniPlan offers optional premium features through in-app purchases, including a monthly subscription, an annual subscription, and a lifetime purchase ("Premium"). Premium features may include but are not limited to ad-free experience, advanced customization, and priority support.
+UniPlan offers optional premium features through in-app purchases, including a monthly subscription, an annual subscription, and a lifetime purchase ("Premium"). Premium can be bought in the iOS or Android app, or in the desktop app. Premium features may include but are not limited to ad-free experience, advanced customization, and priority support.
 
 ### 8.2 Payments and Billing
 
-- All payments are processed through the Apple App Store (iOS) or Google Play Store (Android). UniPlan does not process or store any payment information.
+- Purchases made in the iOS or Android app are processed by the Apple App Store or the Google Play Store. Purchases made in the desktop app are processed by Paddle, which acts as merchant of record and handles billing, invoices, and any applicable taxes.
+- UniPlan does not process or store any payment information; payment details are handled entirely by the app store or by Paddle.
 - Subscription prices are displayed at the time of purchase and may vary by region.
 - Prices are subject to change; any price changes will be communicated in advance and will apply to the next billing period.
 
 ### 8.3 Auto-Renewal and Cancellation
 
 - Subscriptions automatically renew unless auto-renewal is turned off at least 24 hours before the end of the current period.
-- You can manage and cancel subscriptions through your App Store/Play Store account settings.
+- You can manage and cancel a subscription through your App Store/Play Store account settings, or — for desktop purchases — with the "Manage subscription" button in the app's Settings, which opens Paddle's customer portal.
 - Cancellation takes effect at the end of the current billing period. No refunds are provided for partial periods.
 
 ### 8.4 Restoring Purchases
 
-Purchases can be restored across devices signed into the same app store account. Previous purchases cannot be reinstated if an account is deleted and re-created without restoring.
+Purchases can be restored across devices signed into the same app store account, or — for desktop purchases — by signing in with the same UniPlan account. Previous purchases cannot be reinstated if an account is deleted and re-created without restoring.
 
-### 8.5 No Refunds
+### 8.5 Refunds
 
-Refunds are handled exclusively by the app store platform (Apple or Google) in accordance with their refund policies. UniPlan does not issue refunds directly.
+Refunds are handled by the platform that processed the purchase — Apple or Google for in-app purchases, and Paddle for desktop purchases — each in accordance with their own refund policy. UniPlan does not issue refunds directly. Cancelling a subscription stops future renewals but does not refund the current period.
 
 ### 8.6 Feature Changes
 

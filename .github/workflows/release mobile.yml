@@ -138,7 +138,17 @@ jobs:
           # somewhere stable so "Collect EAS build logs" can find it.
           EAS_LOCAL_BUILD_SKIP_CLEANUP: "1"
           EAS_LOCAL_BUILD_WORKINGDIR: ${{ runner.temp }}/eas-build
-        run: npx eas build --platform android --profile "${ANDROID_PROFILE}" --local --non-interactive
+        run: |
+          for attempt in 1 2; do
+            if npx eas build --platform android --profile "${ANDROID_PROFILE}" --local --non-interactive; then
+              break
+            fi
+            if [ "$attempt" = 2 ]; then
+              exit 1
+            fi
+            echo "::warning::build attempt $attempt failed, retrying in 30s"
+            sleep 30
+          done
 
       - name: Build Wear OS APK
         if: matrix.platform == 'android' && matrix.build_flag == 'true'
@@ -183,7 +193,20 @@ jobs:
           EAS_LOCAL_BUILD_SKIP_CLEANUP: "1"
           EAS_LOCAL_BUILD_WORKINGDIR: ${{ runner.temp }}/eas-build
         run: |
-          eas build --platform ios --profile production --local --non-interactive --output="ios.ipa"
+          # `pod install` clones several pods straight from git, so a few seconds of
+          # lost DNS on the runner kills the build. One retry is much cheaper than
+          # a manual 25-minute re-run; submission stays single-shot.
+          for attempt in 1 2; do
+            if eas build --platform ios --profile production --local --non-interactive --output="ios.ipa"; then
+              break
+            fi
+            if [ "$attempt" = 2 ]; then
+              exit 1
+            fi
+            echo "::warning::build attempt $attempt failed, retrying in 30s"
+            rm -f ios.ipa
+            sleep 30
+          done
           eas submit --platform ios --path ./ios.ipa
 
       - name: Build iOS Development
@@ -197,7 +220,18 @@ jobs:
           APP_VARIANT: development
           EAS_LOCAL_BUILD_SKIP_CLEANUP: "1"
           EAS_LOCAL_BUILD_WORKINGDIR: ${{ runner.temp }}/eas-build
-        run: eas build --platform ios --profile development --local --non-interactive --output="ios.ipa"
+        run: |
+          for attempt in 1 2; do
+            if eas build --platform ios --profile development --local --non-interactive --output="ios.ipa"; then
+              break
+            fi
+            if [ "$attempt" = 2 ]; then
+              exit 1
+            fi
+            echo "::warning::build attempt $attempt failed, retrying in 30s"
+            rm -f ios.ipa
+            sleep 30
+          done
 
       - name: Upload to Diawi
         if: matrix.platform == 'ios' && matrix.build_flag == 'true' && github.event.inputs.ios_build_type == 'development'

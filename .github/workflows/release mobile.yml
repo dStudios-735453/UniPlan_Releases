@@ -161,7 +161,10 @@ jobs:
         if: matrix.platform == 'ios' && matrix.build_flag == 'true'
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest
+          # `latest` on the xcode-27 image resolves to the newest *installed* Xcode,
+          # which is a beta (27.2.0 / 27B5028f). Expo's "Build ExpoModulesJSI"
+          # phase died inside a nested xcodebuild there, so stay on a release.
+          xcode-version: latest-stable
 
       - name: Build iOS Production
         if: matrix.platform == 'ios' && matrix.build_flag == 'true' && github.event.inputs.ios_build_type == 'production'
@@ -213,6 +216,37 @@ jobs:
           name: mobile-build-ios
           path: source/*.ipa
           retention-days: 2
+
+      # `eas build --local` runs xcodebuild through Fastlane's formatter, which drops
+      # whatever a script phase prints: a failing phase then reads as
+      # `Script '…' failed` with no reason, and only a truncated stack survives.
+      # Fastlane still tees the unfiltered output to EAS's temp dir, so keep it.
+      - name: Collect EAS build logs
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p eas-logs
+          shopt -s nullglob
+          found=0
+          for dir in "${TMPDIR%/}"/eas-build-local-nodejs/*/; do
+            name=$(basename "$dir")
+            mkdir -p "eas-logs/$name"
+            if [ -d "$dir/logs" ]; then
+              cp -R "$dir/logs" "eas-logs/$name/" && found=1
+            fi
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "No EAS logs found under ${TMPDIR%/}/eas-build-local-nodejs"
+          fi
+
+      - name: Upload EAS build logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: eas-logs-${{ matrix.platform }}
+          path: eas-logs/**
+          retention-days: 3
+          if-no-files-found: warn
 
   create-release:
     needs: [prepare, build-mobile]

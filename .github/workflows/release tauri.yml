@@ -106,12 +106,18 @@ jobs:
           token: ${{ secrets.UNIPLAN_SOURCE_GITHUB }}
           path: source
 
+      - name: Setup pnpm
+        if: matrix.build_flag == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
+
       - name: Setup Node
         if: matrix.build_flag == 'true'
         uses: actions/setup-node@v7
         with:
-          cache: "npm"
-          cache-dependency-path: source/package.json
+          cache: "pnpm"
+          cache-dependency-path: source/pnpm-lock.yaml
 
       - name: Install Rust
         if: matrix.build_flag == 'true'
@@ -134,10 +140,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
-      - name: Install NPM dependencies
+      - name: Install pnpm dependencies
         if: matrix.build_flag == 'true'
         working-directory: source
-        run: npm install
+        run: pnpm install --frozen-lockfile
 
       - name: Import Apple Developer Certificate
         if: matrix.build_flag == 'true' && matrix.os == 'xcode-27'
@@ -167,7 +173,7 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_CERTIFICATE_PATH: ${{ github.workspace }}/../_temp/certificate.p12
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_MAC_PASSWORD }}
-        run: npx tauri build --target ${{ matrix.target }}
+        run: pnpm exec tauri build --target ${{ matrix.target }}
 
       - name: Build, Sign, and Notarize DMG
         if: matrix.build_flag == 'true' && matrix.os == 'xcode-27'

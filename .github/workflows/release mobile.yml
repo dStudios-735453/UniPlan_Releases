@@ -83,17 +83,23 @@ jobs:
           token: ${{ secrets.UNIPLAN_SOURCE_GITHUB }}
           path: source
 
+      - name: Setup pnpm
+        if: matrix.build_flag == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
+
       - name: Setup Node
         if: matrix.build_flag == 'true'
         uses: actions/setup-node@v7
         with:
-          cache: "npm"
-          cache-dependency-path: source/package.json
+          cache: "pnpm"
+          cache-dependency-path: source/pnpm-lock.yaml
 
-      - name: Install NPM dependencies
+      - name: Install pnpm dependencies
         if: matrix.build_flag == 'true'
         working-directory: source
-        run: npm install
+        run: pnpm install --frozen-lockfile
 
       - name: Setup Expo and EAS
         if: matrix.build_flag == 'true'
@@ -103,7 +109,7 @@ jobs:
           eas-version: latest
           eas-cache: true
           token: ${{ secrets.EXPO_TOKEN }}
-          packager: npm
+          packager: pnpm
 
       - name: Setup Java
         if: matrix.platform == 'android' && matrix.build_flag == 'true'
@@ -140,7 +146,7 @@ jobs:
           EAS_LOCAL_BUILD_WORKINGDIR: ${{ runner.temp }}/eas-build
         run: |
           for attempt in 1 2; do
-            if npx eas build --platform android --profile "${ANDROID_PROFILE}" --local --non-interactive; then
+            if pnpm exec eas build --platform android --profile "${ANDROID_PROFILE}" --local --non-interactive; then
               break
             fi
             if [ "$attempt" = 2 ]; then
@@ -160,7 +166,7 @@ jobs:
           # Play ships the watch app as its own artifact (Advanced Settings →
           # Form factors → Wear OS). AGP 9 removed `wearApp()` embedding, so the
           # watch APK is built here with plain Gradle, outside `eas build`.
-          npx expo prebuild --platform android
+          pnpm exec expo prebuild --platform android
 
           # Independent watch versionCode (Play: unique across form factors).
           # Seconds since 2026-01-01 → monotonic, never collides with the phone.

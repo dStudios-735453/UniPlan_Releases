@@ -120,12 +120,18 @@ jobs:
           path: source
           ref: ${{ needs.prepare.outputs.source_ref }}
 
+      - name: Setup pnpm
+        if: matrix.build_flag == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
+
       - name: Setup Node
         if: matrix.build_flag == 'true'
         uses: actions/setup-node@v7
         with:
-          cache: "npm"
-          cache-dependency-path: source/package.json
+          cache: "pnpm"
+          cache-dependency-path: source/pnpm-lock.yaml
 
       - name: Install Rust
         if: matrix.build_flag == 'true'
@@ -148,10 +154,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
-      - name: Install NPM dependencies
+      - name: Install pnpm dependencies
         if: matrix.build_flag == 'true'
         working-directory: source
-        run: npm install
+        run: pnpm install --frozen-lockfile
 
       - name: Import Apple Developer Certificate
         if: matrix.build_flag == 'true' && matrix.os == 'xcode-27'
@@ -190,7 +196,7 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_CERTIFICATE_PATH: ${{ github.workspace }}/../_temp/certificate.p12
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_MAC_PASSWORD }}
-        run: npx tauri build --target ${{ matrix.target }}
+        run: pnpm exec tauri build --target ${{ matrix.target }}
 
       - name: Build, Sign, and Notarize DMG
         if: matrix.build_flag == 'true' && matrix.os == 'xcode-27'
@@ -276,17 +282,23 @@ jobs:
           path: source
           ref: ${{ needs.prepare.outputs.source_ref }}
 
+      - name: Setup pnpm
+        if: matrix.build_flag == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: source/package.json
+
       - name: Setup Node
         if: matrix.build_flag == 'true'
         uses: actions/setup-node@v7
         with:
-          cache: "npm"
-          cache-dependency-path: source/package.json
+          cache: "pnpm"
+          cache-dependency-path: source/pnpm-lock.yaml
 
-      - name: Install NPM dependencies
+      - name: Install pnpm dependencies
         if: matrix.build_flag == 'true'
         working-directory: source
-        run: npm install
+        run: pnpm install --frozen-lockfile
 
       - name: Setup Expo and EAS
         if: matrix.build_flag == 'true'
@@ -296,7 +308,7 @@ jobs:
           eas-version: latest
           eas-cache: true
           token: ${{ secrets.EXPO_TOKEN }}
-          packager: npm
+          packager: pnpm
 
       - name: Setup Java
         if: matrix.platform == 'android' && matrix.build_flag == 'true'
@@ -334,7 +346,7 @@ jobs:
         env:
           APP_VARIANT: production
         run: |
-          npx expo prebuild --platform android --no-install
+          pnpm exec expo prebuild --platform android --no-install
 
           WEAR_VC=$(( $(date -u +%s) - 1767225600 ))
           (cd android && ./gradlew :wearos:assembleRelease :wearos:bundleRelease -PwearVersionCode="$WEAR_VC")
@@ -360,7 +372,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           APP_VARIANT: production
-        run: npx eas build --platform ios --profile production --local --non-interactive --auto-submit
+        run: pnpm exec eas build --platform ios --profile production --local --non-interactive --auto-submit
 
       - name: Upload Android Artifact
         if: matrix.platform == 'android' && matrix.build_flag == 'true'

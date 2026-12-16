@@ -308,7 +308,7 @@ jobs:
           eas-version: latest
           eas-cache: true
           token: ${{ secrets.EXPO_TOKEN }}
-          packager: pnpm
+          packager: npm
 
       - name: Setup Java
         if: matrix.platform == 'android' && matrix.build_flag == 'true'

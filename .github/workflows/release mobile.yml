@@ -85,7 +85,7 @@ jobs:
 
       - name: Setup pnpm
         if: matrix.build_flag == 'true'
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           package_json_file: source/package.json
 
